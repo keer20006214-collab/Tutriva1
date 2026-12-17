@@ -1,0 +1,241 @@
+{% extends 'dashboard_base.html' %}
+{% block title %}Student Dashboard{% endblock %}
+{% block role_label %}Student{% endblock %}
+{% block side_links %}
+<button class="side-link" data-panel="overview" data-title="Overview"><i class="bi bi-grid"></i> Overview</button>
+<button class="side-link" data-panel="bookings" data-title="My Bookings & History"><i class="bi bi-journal-text"></i> My Bookings <span class="badge text-bg-warning d-none" id="navPend"></span></button>
+<button class="side-link" data-panel="tutors" data-title="My Tutors"><i class="bi bi-people"></i> My Tutors</button>
+<button class="side-link" data-panel="favorites" data-title="Favourite Tutors"><i class="bi bi-heart"></i> Favourites</button>
+<button class="side-link" data-panel="notifications" data-title="Notifications"><i class="bi bi-bell"></i> Notifications</button>
+<button class="side-link" data-panel="profile" data-title="My Profile"><i class="bi bi-person-circle"></i> Profile</button>
+<a class="side-link" href="/find-tutors"><i class="bi bi-search"></i> Find Tutors</a>
+{% endblock %}
+
+{% block panels %}
+<!-- OVERVIEW -->
+<section class="panel" id="p-overview">
+  <div class="card-soft p-4 mb-4" style="background:linear-gradient(135deg,var(--brand),#5b50e6);color:#fff;border:0">
+    <h3 class="text-white mb-1">Welcome, <span id="wName"></span> 👋</h3>
+    <p class="mb-3" style="color:#dfe0ff">Here is a live summary of your learning on TUTRIVA.</p>
+    <a href="/find-tutors" class="btn btn-warning text-dark"><i class="bi bi-search"></i> Find a tutor</a>
+  </div>
+  <div id="payAlert"></div>
+  <div class="row g-3 mb-4" id="stats"></div>
+  <div class="row g-3 mb-4" id="facts"></div>
+  <h5 class="mb-3">Upcoming classes</h5>
+  <div class="row g-3 mb-4" id="upcoming"></div>
+  <div class="d-flex justify-content-between align-items-center mb-2"><h5 class="mb-0">Recent bookings</h5><a href="#bookings" onclick="showPanel('bookings')">View all</a></div>
+  <div class="table-wrap" id="recent"></div>
+</section>
+
+<!-- BOOKINGS -->
+<section class="panel" id="p-bookings">
+  <form class="filters" id="bkFilters"><div class="row g-2 align-items-end">
+    <div class="col-6 col-md-2"><label class="form-label">From</label><input type="date" class="form-control" name="date_from"></div>
+    <div class="col-6 col-md-2"><label class="form-label">To</label><input type="date" class="form-control" name="date_to"></div>
+    <div class="col-6 col-md-2"><label class="form-label">Subject</label><select class="form-select" name="subject" id="fSubject"><option value="">All</option></select></div>
+    <div class="col-6 col-md-2"><label class="form-label">Tutor</label><select class="form-select" name="tutor_id" id="fTutor"><option value="">All</option></select></div>
+    <div class="col-6 col-md-2"><label class="form-label">Status</label><select class="form-select" name="status">
+      <option value="">All</option><option value="upcoming">Upcoming</option><option value="pending">Pending</option><option value="accepted">Accepted (pay now)</option><option value="confirmed">Confirmed</option><option value="completed">Completed</option><option value="rejected">Rejected</option><option value="cancelled">Cancelled</option></select></div>
+    <div class="col-6 col-md-2 d-flex gap-2"><button class="btn btn-brand flex-fill">Filter</button><button type="button" class="btn btn-light" id="bkReset">Clear</button></div>
+  </div></form>
+  <div class="small text-muted mb-2" id="bkCount"></div>
+  <div class="table-wrap" id="bkTable"></div>
+</section>
+
+<!-- MY TUTORS -->
+<section class="panel" id="p-tutors">
+  <p class="text-muted">Every tutor you have ever booked, most recent first. Use <strong>Book again</strong> to request another class.</p>
+  <div class="row g-3" id="myTutors"></div>
+</section>
+
+<!-- FAVOURITES -->
+<section class="panel" id="p-favorites">
+  <p class="text-muted">Tutors you save while browsing appear here for quick access.</p>
+  <div class="row g-3" id="favoriteTutors"></div>
+</section>
+
+<!-- NOTIFICATIONS -->
+<section class="panel" id="p-notifications">
+  <div class="d-flex justify-content-between align-items-center mb-3"><p class="text-muted mb-0">Booking, payment and class updates.</p><button class="btn btn-sm btn-outline-brand" onclick="markAllNotificationsRead()">Mark all read</button></div>
+  <div class="d-grid gap-2" id="notificationList"></div>
+</section>
+
+<!-- PROFILE -->
+<section class="panel" id="p-profile">
+  <div class="row g-4">
+    <div class="col-lg-5"><div class="card-soft p-4">
+      <div class="d-flex align-items-center gap-3 mb-3" id="profHead"></div>
+      <div class="row g-2" id="profStats"></div></div></div>
+    <div class="col-lg-7"><div class="card-soft p-4"><h5 class="mb-3">Profile information</h5>
+      <form id="profForm"><div class="row g-3">
+        <div class="col-md-6"><label class="form-label">Full name</label><input class="form-control" name="full_name" required></div>
+        <div class="col-md-6"><label class="form-label">Class / grade</label><input class="form-control" name="grade_level" placeholder="e.g. Class 10"></div>
+        <div class="col-md-6"><label class="form-label">Email</label><input class="form-control" name="email" disabled></div>
+        <div class="col-md-6"><label class="form-label">Mobile</label><input class="form-control" name="mobile" disabled></div>
+        <div class="col-md-6"><label class="form-label">School / college</label><input class="form-control" name="school"></div>
+        <div class="col-md-6"><label class="form-label">City</label><input class="form-control" name="city"></div>
+        <div class="col-12"><label class="form-label">About me</label><textarea class="form-control" name="about" rows="3" maxlength="500" placeholder="What do you want to learn?"></textarea></div>
+        <div class="col-12 text-muted small">Email and mobile are your OTP login identity, so they cannot be edited here. Editing your profile never changes your booking history.</div>
+        <div class="col-12"><button class="btn btn-brand">Save profile</button></div>
+      </div></form></div></div>
+  </div>
+</section>
+{% endblock %}
+
+{% block modals %}
+<!-- payment -->
+<div class="modal fade" id="payModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content" style="border-radius:20px">
+  <div class="modal-header border-0"><h5 class="mb-0">Record payment</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body pt-0">
+    <div class="demo-banner mb-3"><strong>DEMO PAYMENT.</strong> No real money moves. Never enter real UPI PINs, card numbers or bank passwords here.</div>
+    <div class="d-flex justify-content-between mb-3"><span id="payFor" class="text-muted"></span><strong class="fee-big" id="payAmount"></strong></div>
+    <div class="d-grid gap-2">
+      <label class="choice-card py-2"><input type="radio" name="paym" value="demo_upi" checked class="form-check-input me-2"><i class="bi bi-phone"></i> Demo UPI payment</label>
+      <label class="choice-card py-2"><input type="radio" name="paym" value="demo_online" class="form-check-input me-2"><i class="bi bi-credit-card"></i> Demo online payment</label>
+      <label class="choice-card py-2"><input type="radio" name="paym" value="cash" class="form-check-input me-2"><i class="bi bi-cash"></i> Cash payment record <span class="small text-muted">(you pay the tutor in person; confirmed when they mark it received)</span></label>
+    </div></div>
+  <div class="modal-footer border-0"><button class="btn btn-light" data-bs-dismiss="modal">Close</button><button class="btn btn-brand" id="payGo">Confirm payment</button></div>
+</div></div></div>
+<!-- review -->
+<div class="modal fade" id="revModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content" style="border-radius:20px">
+  <div class="modal-header border-0"><h5 class="mb-0">Rate your class</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body pt-0"><div class="fs-2 stars mb-2" id="starPick"></div>
+    <textarea class="form-control" id="revText" rows="3" maxlength="500" placeholder="How was the class? (optional)"></textarea></div>
+  <div class="modal-footer border-0"><button class="btn btn-brand" id="revGo">Submit review</button></div>
+</div></div></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let payBooking = null, revBooking = null, revRating = 0;
+const payModal = new bootstrap.Modal('#payModal'), revModal = new bootstrap.Modal('#revModal');
+
+/* ---- one table used for the recent list and the full history ---- */
+function bookingTable(rows, compact = false) {
+  if (!rows.length) return emptyBox('bi-journal', 'No bookings yet.');
+  return `<table class="table table-hover align-middle"><thead><tr>
+    <th>Tutor</th><th>Subject</th>${compact ? '' : '<th>Booked on</th>'}<th>Class date</th><th>Time</th>${compact ? '' : '<th>Duration</th><th>Mode</th><th>Type</th>'}
+    <th>Status</th><th>Payment</th><th>Paid</th><th></th></tr></thead><tbody>` + rows.map(b => `<tr>
+    <td><a class="d-flex align-items-center gap-2 text-decoration-none" href="/tutors/${b.tutor_id}">${avatar(b.tutor_photo, b.tutor_name, 34)}<span><strong>${esc(b.tutor_name)}</strong>${compact ? '' : `<div class="small text-muted">${esc(b.tutor_qualification)}</div>`}</span></a></td>
+    <td>${esc(b.subject)}</td>${compact ? '' : `<td>${fmtDate(b.booked_on)}</td>`}<td>${fmtDate(b.session_date)}</td><td class="text-nowrap">${timeRange(b.start_time, b.end_time)}</td>
+    ${compact ? '' : `<td>${b.duration_minutes} min</td><td>${modeChip(b.mode)}${b.location_note ? `<div class="small text-muted">${esc(b.location_note)}</div>` : ''}</td><td>${sessionKind(b)}</td>`}
+    <td>${badge(b.status)}${b.cancellation_reason ? `<div class="small text-muted" title="Cancellation reason">${esc(b.cancellation_reason)}</div>` : ''}</td><td>${payBadge(b.payment_status)}${b.payment_method ? `<div class="small text-muted">${methodName(b.payment_method)}</div>` : ''}</td>
+    <td>${b.amount_paid ? money(b.amount_paid) : '<span class="text-muted">—</span>'}${b.payment_status === 'unpaid' || b.payment_status === 'pending' ? `<div class="small text-muted">Fee ${money(b.amount)}</div>` : ''}</td>
+    <td class="text-nowrap">${actions(b)}</td></tr>`).join('') + '</tbody></table>';
+}
+function actions(b) {
+  let h = '';
+  if (b.status === 'accepted' && b.payment_status !== 'pending') h += `<button class="btn btn-sm btn-brand me-1" onclick="openPay(${b.id})"><i class="bi bi-wallet2"></i> Pay now</button>`;
+  if (b.status === 'accepted' && b.payment_status === 'pending') h += `<span class="small text-muted me-1">Awaiting cash receipt</span>`;
+  if (['pending', 'accepted', 'confirmed'].includes(b.status)) h += `<button class="btn btn-sm btn-outline-danger" onclick="cancelBooking(${b.id})">Cancel</button>`;
+  if (b.status === 'completed' && !b.my_rating) h += `<button class="btn btn-sm btn-outline-brand me-1" onclick="openReview(${b.id})"><i class="bi bi-star"></i> Review</button>`;
+  if (b.status === 'completed' && b.my_rating) h += `<span class="stars small me-1">${'★'.repeat(b.my_rating)}</span>`;
+  if (['completed', 'cancelled', 'rejected'].includes(b.status)) h += `<a class="btn btn-sm btn-outline-brand" href="/tutors/${b.tutor_id}?subject=${encodeURIComponent(b.subject)}"><i class="bi bi-arrow-repeat"></i> Book again</a>`;
+  return h;
+}
+const BK = {};      // keep last loaded rows so modals can look up a booking by id
+const remember = rows => rows.forEach(r => BK[r.id] = r);
+
+async function load_overview() {
+  const d = await api('/api/student/dashboard');
+  wName.textContent = d.name; whoami.textContent = d.name;
+  const s = d.stats;
+  stats.innerHTML = statCard('bi-journal-check', 'ico-brand', s.total, 'Total classes booked') + statCard('bi-check2-circle', 'ico-accent', s.completed, 'Completed')
+    + statCard('bi-calendar-event', 'ico-brand', s.upcoming, 'Upcoming') + statCard('bi-hourglass-split', 'ico-warm', s.pending, 'Pending requests')
+    + statCard('bi-x-circle', 'ico-warm', s.cancelled, 'Cancelled') + statCard('bi-slash-circle', 'ico-warm', s.rejected, 'Rejected')
+    + statCard('bi-currency-rupee', 'ico-accent', money(s.spent), 'Spent (completed & paid)');
+  const lt = s.latest_booked_tutor;
+  facts.innerHTML = `<div class="col-md-4"><div class="booking-item"><div class="mini-label">First completed class</div><strong>${fmtDate(s.first_completed)}</strong></div></div>
+    <div class="col-md-4"><div class="booking-item"><div class="mini-label">Most recent completed class</div><strong>${fmtDate(s.last_completed)}</strong></div></div>
+    <div class="col-md-4"><div class="booking-item"><div class="mini-label">Most recently booked tutor</div>${lt ? `<a href="/tutors/${lt.tutor_id}"><strong>${esc(lt.full_name)}</strong></a> <span class="small text-muted">on ${fmtDate(lt.created_at)}</span>` : '—'}</div></div>`;
+  remember(d.recent); remember(d.upcoming);
+  upcoming.innerHTML = d.upcoming.length ? d.upcoming.map(b => `<div class="col-md-6 col-xl-4"><div class="booking-item">
+      <div class="d-flex justify-content-between mb-1"><strong>${esc(b.subject)}</strong>${badge(b.status)}</div>
+      <div class="small">${avatar(b.tutor_photo, b.tutor_name, 24)} ${esc(b.tutor_name)}</div>
+      <div class="small text-muted mt-1"><i class="bi bi-calendar3"></i> ${fmtDate(b.session_date)} · ${timeRange(b.start_time, b.end_time)}</div>
+      <div class="mt-1">${modeChip(b.mode)} ${sessionKind(b)}</div>
+      ${b.location_note ? `<div class="small text-muted mt-1"><i class="bi bi-geo-alt"></i> ${esc(b.location_note)}</div>` : ''}
+      <div class="mt-2">${actions(b)}</div></div></div>`).join('')
+    : `<div class="col-12">${emptyBox('bi-calendar-x', 'No upcoming classes. <a href="/find-tutors">Find a tutor</a> to book one.')}</div>`;
+  recent.innerHTML = bookingTable(d.recent, true);
+  const acc = d.recent.filter(b => b.status === 'accepted' && b.payment_status !== 'pending');
+  payAlert.innerHTML = acc.length ? `<div class="alert alert-success d-flex align-items-center gap-2"><i class="bi bi-check-circle-fill fs-4"></i><div><strong>${acc.length} booking${acc.length > 1 ? 's were' : ' was'} accepted!</strong> Record your payment to confirm.
+    <a href="#bookings" onclick="document.querySelector('[name=status]').value='accepted';showPanel('bookings')">Go to payment</a></div></div>` : '';
+  const pend = s.pending; navPend.textContent = pend; navPend.classList.toggle('d-none', !pend);
+}
+
+async function load_bookings() {
+  const [{ tutors, subjects }, d] = await Promise.all([api('/api/student/tutors'), api('/api/student/bookings?' + formQuery(bkFilters))]);
+  const fs = fSubject.value, ft = fTutor.value;
+  fSubject.innerHTML = '<option value="">All</option>' + subjects.map(s => `<option>${esc(s)}</option>`).join('');
+  fTutor.innerHTML = '<option value="">All</option>' + tutors.map(t => `<option value="${t.tutor_id}">${esc(t.full_name)}</option>`).join('');
+  fSubject.value = fs; fTutor.value = ft;
+  remember(d.bookings);
+  bkCount.textContent = `${d.bookings.length} booking${d.bookings.length === 1 ? '' : 's'} (complete history is kept permanently)`;
+  bkTable.innerHTML = bookingTable(d.bookings);
+}
+bkFilters.addEventListener('submit', e => { e.preventDefault(); load_bookings(); });
+bkReset.addEventListener('click', () => { bkFilters.reset(); load_bookings(); });
+
+async function load_tutors() {
+  const { tutors } = await api('/api/student/tutors');
+  myTutors.innerHTML = tutors.length ? tutors.map(t => `<div class="col-md-6 col-xl-4"><div class="booking-item h-100">
+    <div class="d-flex gap-3 align-items-center mb-2">${avatar(t.photo, t.full_name, 52)}<div><strong>${esc(t.full_name)}</strong><div class="small text-muted">${esc(t.highest_qualification)}</div></div></div>
+    <div class="small mb-1"><b>${t.total_bookings}</b> booking${t.total_bookings > 1 ? 's' : ''} · <b>${t.completed_classes}</b> completed</div>
+    <div class="small text-muted">Last booked: ${fmtDate(t.last_booked_on)}${t.last_class_date ? `<br>Last class: ${fmtDate(t.last_class_date)}` : ''}</div>
+    <div class="mt-3 d-flex gap-2"><a class="btn btn-brand btn-sm" href="/tutors/${t.tutor_id}?subject=${encodeURIComponent(t.last_subject)}"><i class="bi bi-arrow-repeat"></i> Book again</a>
+    <a class="btn btn-outline-brand btn-sm" href="/tutors/${t.tutor_id}">View profile</a></div></div></div>`).join('')
+    : `<div class="col-12">${emptyBox('bi-people', 'You have not booked any tutor yet.')}</div>`;
+}
+
+async function load_profile() {
+  const { profile: p, stats: s } = await api('/api/student/profile');
+  profHead.innerHTML = `${avatar(null, p.full_name, 64)}<div><h5 class="mb-0">${esc(p.full_name)}</h5><div class="small text-muted">${esc(p.email)}<br>${esc(p.mobile)}<br>Member since ${fmtDate(p.member_since)}</div></div>`;
+  profStats.innerHTML = [['Total bookings', s.total], ['Completed sessions', s.completed], ['Upcoming sessions', s.upcoming], ['Cancelled sessions', s.cancelled], ['Total spent', money(s.spent)]]
+    .map(([l, v]) => `<div class="col-6"><div class="booking-item"><div class="mini-label">${l}</div><strong class="fs-5">${v}</strong></div></div>`).join('');
+  ['full_name', 'grade_level', 'school', 'city', 'about', 'email', 'mobile'].forEach(k => profForm[k].value = p[k] || '');
+}
+profForm.addEventListener('submit', e => { e.preventDefault(); act(e.submitter, async () => {
+  const body = Object.fromEntries(['full_name', 'grade_level', 'school', 'city', 'about'].map(k => [k, profForm[k].value]));
+  toast((await api('/api/student/profile', { method: 'PUT', body })).message); load_profile(); }); });
+
+/* ---- actions ---- */
+function openPay(id) { payBooking = BK[id]; payFor.textContent = `${payBooking.subject} with ${payBooking.tutor_name}`; payAmount.textContent = money(payBooking.amount); payModal.show(); }
+payGo.addEventListener('click', e => act(e.target, async () => {
+  const r = await api(`/api/bookings/${payBooking.id}/pay`, { method: 'POST', body: { method: document.querySelector('[name=paym]:checked').value } });
+  payModal.hide(); toast(r.message); refresh(); }));
+async function cancelBooking(id) {
+  if (!confirm('Cancel this booking? A paid demo payment will be marked as refunded.')) return;
+  const reason = prompt('Reason for cancellation (optional):', 'Scheduling conflict');
+  if (reason === null) return;
+  try { toast((await api(`/api/student/bookings/${id}/cancel`, { method: 'POST', body: { reason } })).message); refresh(); } catch (e) { toast(e.message, 'error'); }
+}
+function openReview(id) { revBooking = id; revRating = 0; drawStars(); revText.value = ''; revModal.show(); }
+function drawStars() { starPick.innerHTML = [1, 2, 3, 4, 5].map(i => `<i class="bi ${i <= revRating ? 'bi-star-fill' : 'bi-star'}" style="cursor:pointer" onclick="revRating=${i};drawStars()"></i>`).join(' '); }
+revGo.addEventListener('click', e => act(e.target, async () => {
+  toast((await api(`/api/bookings/${revBooking}/review`, { method: 'POST', body: { rating: revRating, comment: revText.value } })).message); revModal.hide(); refresh(); }));
+function refresh() { const p = document.querySelector('.panel.active').id.slice(2); window['load_' + p] && window['load_' + p](); }
+
+async function load_favorites() {
+  const d = await api('/api/student/favorites');
+  favoriteTutors.innerHTML = d.favorites.length ? d.favorites.map(t => `<div class="col-md-6 col-xl-4"><div class="booking-item h-100">
+    <div class="d-flex align-items-center gap-3 mb-2">${avatar(t.photo,t.full_name,48)}<div><strong>${esc(t.full_name)}</strong><div class="small text-muted">${esc(t.highest_qualification)} · ${t.total_experience_years} yrs</div></div></div>
+    <div class="small text-muted mb-3">${esc(t.specialization || '')} · ${esc(t.city)} · ${money(t.individual_fee)} / session</div>
+    <div class="d-flex gap-2"><a class="btn btn-brand btn-sm" href="/tutors/${t.tutor_id}">View profile</a><button class="btn btn-outline-danger btn-sm" onclick="toggleFavorite(${t.tutor_id},true,this);setTimeout(load_favorites,250)">Remove</button></div>
+  </div></div>`).join('') : emptyBox('bi-heart','No favourite tutors yet. Save tutors from Find Tutors using the heart icon.');
+}
+
+async function load_notifications() {
+  const d = await api('/api/notifications');
+  notificationList.innerHTML = d.notifications.length ? d.notifications.map(n => `<div class="booking-item ${n.is_read ? '' : 'border border-primary'}">
+    <div class="d-flex justify-content-between gap-2"><strong>${esc(n.title)}</strong><small class="text-muted">${fmtDateTime(n.created_at)}</small></div>
+    <div class="small mt-1">${esc(n.message)}</div>
+    <div class="mt-2 d-flex gap-2">${n.link ? `<a class="btn btn-sm btn-brand" href="${esc(n.link)}">Open</a>` : ''}${!n.is_read ? `<button class="btn btn-sm btn-outline-secondary" onclick="markNotificationRead(${n.id})">Mark read</button>` : '<span class="small text-muted">Read</span>'}</div>
+  </div>`).join('') : emptyBox('bi-bell','You have no notifications yet.');
+}
+async function markNotificationRead(id) { await api(`/api/notifications/${id}/read`, {method:'POST'}); load_notifications(); }
+async function markAllNotificationsRead() { await api('/api/notifications/read-all', {method:'POST'}); load_notifications(); }
+
+</script>
+{% endblock %}

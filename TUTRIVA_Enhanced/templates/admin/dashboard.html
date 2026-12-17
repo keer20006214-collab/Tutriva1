@@ -1,0 +1,126 @@
+{% extends 'dashboard_base.html' %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block head %}{% endblock %}
+{% block role_label %}Administrator{% endblock %}
+{% block side_links %}
+<button class="side-link" data-panel="overview" data-title="Platform Overview"><i class="bi bi-grid"></i> Overview</button>
+<button class="side-link" data-panel="students" data-title="Student Accounts"><i class="bi bi-person-workspace"></i> Students</button>
+<button class="side-link" data-panel="tutors" data-title="Tutor Accounts & Review"><i class="bi bi-easel2"></i> Tutors</button>
+<button class="side-link" data-panel="bookings" data-title="Bookings"><i class="bi bi-journal-text"></i> Bookings</button>
+<button class="side-link" data-panel="payments" data-title="Payment Records"><i class="bi bi-credit-card"></i> Payments</button>
+<button class="side-link" data-panel="featured" data-title="Featured Listings"><i class="bi bi-stars"></i> Featured</button>
+<button class="side-link" data-panel="settings" data-title="Commission Settings"><i class="bi bi-sliders"></i> Settings</button>
+<button class="side-link" data-panel="activity" data-title="Platform Activity"><i class="bi bi-activity"></i> Activity</button>
+{% endblock %}
+
+{% block panels %}
+<section class="panel" id="p-overview">
+  <div class="row g-3 mb-4" id="stats"></div>
+  <div class="card-soft p-3"><h6>Commission revenue by month</h6><div style="height:260px"><canvas id="revChart"></canvas></div></div>
+</section>
+<section class="panel" id="p-students"><div class="table-wrap" id="studentsT"></div></section>
+<section class="panel" id="p-tutors"><div class="table-wrap" id="tutorsT"></div></section>
+<section class="panel" id="p-bookings">
+  <div class="filters"><div class="row g-2 align-items-end"><div class="col-md-3"><label class="form-label">Status</label>
+    <select class="form-select" id="bStatus"><option value="">All</option><option>pending</option><option>accepted</option><option>confirmed</option><option>completed</option><option>rejected</option><option>cancelled</option></select></div></div></div>
+  <div class="table-wrap" id="bookingsT"></div>
+</section>
+<section class="panel" id="p-payments"><div class="table-wrap" id="paymentsT"></div></section>
+<section class="panel" id="p-featured">
+  <div class="row g-4 mb-4">
+    <div class="col-lg-6"><div class="card-soft p-4"><h5>Package prices</h5><p class="small text-muted">Change days or price. Active packages are shown to tutors.</p><div id="pkgList"></div>
+      <hr><h6>Add a package</h6><form id="pkgForm" class="row g-2"><div class="col-4"><input class="form-control" type="number" name="days" placeholder="Days" required min="1"></div><div class="col-4"><input class="form-control" type="number" name="price" placeholder="₹ Price" required min="0"></div><div class="col-4"><button class="btn btn-brand w-100">Add</button></div></form></div></div>
+    <div class="col-lg-6"><div class="card-soft p-4"><h5>Grant a featured listing</h5><p class="small text-muted">Free promotion for a tutor (no revenue recorded).</p>
+      <form id="grantForm" class="row g-2"><div class="col-12"><select class="form-select" name="tutor_id" id="grantTutor" required></select></div><div class="col-6"><input class="form-control" type="number" name="days" placeholder="Days" min="1" max="365" required></div><div class="col-6"><button class="btn btn-brand w-100">Grant</button></div></form></div></div>
+  </div>
+  <div class="table-wrap" id="featuredT"></div>
+</section>
+<section class="panel" id="p-settings">
+  <div class="card-soft p-4" style="max-width:520px"><h5>Platform commission</h5>
+    <p class="text-muted small">Percentage deducted from each completed and paid booking. A change applies to classes completed <strong>after</strong> saving; earlier commission records keep their original rate.</p>
+    <form id="commForm" class="input-group"><input class="form-control" type="number" step="0.5" min="0" max="50" id="commPct" required><span class="input-group-text">%</span><button class="btn btn-brand">Save</button></form></div>
+</section>
+<section class="panel" id="p-activity"><div class="table-wrap" id="activityT"></div></section>
+{% endblock %}
+
+{% block modals %}
+<div class="modal fade" id="tutorModal" tabindex="-1"><div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content" style="border-radius:20px">
+  <div class="modal-header"><h5 class="mb-0">Tutor profile review</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body" id="tutorModalBody"></div></div></div></div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+<script>
+let chart;
+const tbl = (head, rows, empty = 'Nothing here yet.') => rows.length ? `<table class="table table-hover align-middle"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>` : emptyBox('bi-inbox', empty);
+const toggleBtn = (cls, text, fn) => `<button class="btn btn-sm ${cls}" onclick="${fn}">${text}</button>`;
+const refresh = () => { const p = document.querySelector('.panel.active').id.slice(2); window['load_' + p] && window['load_' + p](); };
+const post = (url, body, ok) => act(null, async () => { toast((await api(url, { method: 'POST', body })).message); refresh(); });
+whoami.textContent = 'Administrator';
+
+async function load_overview() {
+  const { overview: o, monthly } = await api('/api/admin/overview');
+  stats.innerHTML = statCard('bi-person-workspace', 'ico-brand', o.students, 'Total students') + statCard('bi-easel2', 'ico-accent', o.tutors, 'Total tutors')
+    + statCard('bi-journal-text', 'ico-brand', o.bookings, 'Total bookings') + statCard('bi-check2-circle', 'ico-accent', o.completed, 'Completed bookings')
+    + statCard('bi-hourglass-split', 'ico-warm', o.pending, 'Pending bookings') + statCard('bi-x-circle', 'ico-warm', o.cancelled, 'Cancelled bookings')
+    + statCard('bi-percent', 'ico-brand', money(o.commission_revenue), `Commission revenue (${o.commission_percent}%)`) + statCard('bi-stars', 'ico-warm', money(o.featured_revenue), 'Featured-listing revenue')
+    + statCard('bi-bank', 'ico-accent', money(o.total_revenue), 'Total platform revenue') + statCard('bi-credit-card', 'ico-brand', o.payments, 'Payment records')
+    + statCard('bi-cash-coin', 'ico-brand', money(o.payments_total), 'Total paid by students') + statCard('bi-patch-check', 'ico-accent', o.active_featured, 'Tutors featured now');
+  if (typeof Chart === "undefined") return;
+  if (chart) chart.destroy();
+  chart = new Chart(revChart, { type: 'bar', data: { labels: monthly.map(m => m.month), datasets: [{ label: 'Commission (₹)', data: monthly.map(m => m.commission), backgroundColor: '#4338ca', borderRadius: 6 }] },
+    options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } } });
+}
+const accountBtn = u => toggleBtn(u.is_active ? 'btn-outline-danger' : 'btn-outline-success', u.is_active ? 'Disable' : 'Enable', `post('/api/admin/users/${u.id}/active',{active:${u.is_active ? 'false' : 'true'}})`);
+async function load_students() {
+  const { students } = await api('/api/admin/students');
+  studentsT.innerHTML = tbl(['ID', 'Name', 'Email', 'Mobile', 'Joined', 'Last login', 'Bookings', 'Completed', 'Status', ''], students.map(s => `<tr><td>${s.id}</td><td><strong>${esc(s.full_name)}</strong></td><td>${esc(s.email)}</td><td>${esc(s.mobile)}</td><td>${fmtDate(s.created_at)}</td><td>${s.last_login_at ? fmtDateTime(s.last_login_at) : '—'}</td><td>${s.bookings}</td><td>${s.completed}</td><td>${badge(s.is_active ? 'active' : 'cancelled')}</td><td>${accountBtn(s)}</td></tr>`));
+}
+async function load_tutors() {
+  const { tutors } = await api('/api/admin/tutors');
+  tutorsT.innerHTML = tbl(['ID', 'Tutor', 'Contact', 'City', 'Qualification', 'Exp.', 'Mode', 'Fee', 'Classes', 'Flags', 'Actions'], tutors.map(t => `<tr><td>${t.id}</td><td><strong>${esc(t.full_name)}</strong></td><td class="small">${esc(t.email)}<br>${esc(t.mobile)}</td><td>${esc(t.city)}</td><td>${esc(t.highest_qualification)}</td><td>${t.total_experience_years}y</td><td>${cap(t.teaching_mode)}</td><td>${money(t.individual_fee)}</td><td>${t.completed}</td>
+    <td>${t.is_verified ? '<span class="chip">Verified</span>' : '<span class="chip gray">Unverified</span>'}${t.is_suspended ? '<span class="st st-cancelled">Suspended</span>' : ''}${t.is_featured ? '<span class="chip teal">Featured</span>' : ''}${t.is_active ? '' : '<span class="st st-cancelled">Disabled</span>'}</td>
+    <td class="text-nowrap">${toggleBtn('btn-outline-brand', 'Review', `reviewTutor(${t.id})`)} ${toggleBtn(t.is_verified ? 'btn-outline-secondary' : 'btn-outline-success', t.is_verified ? 'Unverify' : 'Verify', `post('/api/admin/tutors/${t.id}/flags',{verified:${!t.is_verified}})`)}
+    ${toggleBtn(t.is_suspended ? 'btn-outline-success' : 'btn-outline-warning', t.is_suspended ? 'Unsuspend' : 'Suspend', `post('/api/admin/tutors/${t.id}/flags',{suspended:${!t.is_suspended}})`)} ${accountBtn(t)}</td></tr>`));
+}
+async function reviewTutor(id) {
+  const { tutor: t } = await api('/api/admin/tutors/' + id);
+  tutorModalBody.innerHTML = `<div class="d-flex gap-3 mb-3">${avatar(t.photo, t.full_name, 72)}<div><h5 class="mb-0">${esc(t.full_name)}</h5><div class="text-muted small">${esc(t.email)} · ${esc(t.mobile)}<br>${esc(t.city)}${t.locality ? ', ' + esc(t.locality) : ''}</div></div></div>
+    <div class="row g-2 mb-3"><div class="col-6"><div class="mini-label">Qualification</div>${esc(t.highest_qualification)} – ${esc(t.college)}</div><div class="col-6"><div class="mini-label">Specialization</div>${esc(t.specialization || '—')}</div>
+    <div class="col-6"><div class="mini-label">Certifications</div>${esc(t.certifications || '—')}</div><div class="col-6"><div class="mini-label">Experience</div>${t.total_experience_years} years</div>
+    <div class="col-12"><div class="mini-label">Introduction</div>${esc(t.intro || '—')}</div><div class="col-12"><div class="mini-label">Approach</div>${esc(t.teaching_approach || '—')}</div></div>
+    <div class="mini-label">Subjects</div>${t.subjects.map(s => `<div class="small">• <b>${esc(s.subject_name)}</b> (${esc(s.level)}, ${s.experience_years} yrs): ${esc(s.description || '')}</div>`).join('')}
+    <div class="mini-label mt-3">Fees &amp; mode</div><div class="small">Individual ${money(t.individual_fee)} · Group ${t.group_enabled ? money(t.group_fee) + ' (max ' + t.max_group_capacity + ')' : 'not offered'} · ${cap(t.teaching_mode)} · ${t.session_duration_minutes} min</div>
+    <div class="mini-label mt-3">Public teaching areas</div>${t.locations.map(l => `<div class="small">• ${esc(l.area)} – ${esc(l.label || '')} (${esc(l.city)})</div>`).join('') || '<div class="small">None (online only)</div>'}
+    <div class="mini-label mt-3">Availability</div>${t.availability.map(a => `<span class="chip teal">${DAYS[a.day_of_week]} ${timeRange(a.start_time, a.end_time)}</span>`).join('')}`;
+  new bootstrap.Modal('#tutorModal').show();
+}
+async function load_bookings() {
+  const { bookings } = await api('/api/admin/bookings' + (bStatus.value ? '?status=' + bStatus.value : ''));
+  bookingsT.innerHTML = tbl(['ID', 'Student', 'Tutor', 'Subject', 'Type', 'Class', 'Amount', 'Status', 'Payment', 'Booked', ''], bookings.map(b => `<tr><td>#${b.id}</td><td>${esc(b.student_name)}</td><td>${esc(b.tutor_name)}</td><td>${esc(b.subject)}</td><td>${cap(b.session_type)} · ${cap(b.mode)}</td><td>${fmtDate(b.session_date)}<div class="small text-muted">${timeRange(b.start_time, b.end_time)}</div></td><td>${money(b.amount)}</td><td>${badge(b.status)}</td><td>${payBadge(b.payment_status)}</td><td>${fmtDate(b.created_at)}</td>
+    <td>${['pending', 'accepted', 'confirmed'].includes(b.status) ? toggleBtn('btn-outline-danger', 'Cancel', `if(confirm('Cancel booking #${b.id}?'))post('/api/admin/bookings/${b.id}/cancel')`) : ''}</td></tr>`));
+}
+bStatus.addEventListener('change', load_bookings);
+async function load_payments() {
+  const { payments } = await api('/api/admin/payments');
+  paymentsT.innerHTML = tbl(['ID', 'Booking', 'Student', 'Tutor', 'Amount', 'Method', 'Status', 'Reference', 'Paid at', 'Commission', 'Tutor net'], payments.map(p => `<tr><td>${p.id}</td><td>#${p.booking_id}</td><td>${esc(p.student_name)}</td><td>${esc(p.tutor_name)}</td><td>${money(p.amount)}</td><td>${methodName(p.method)}</td><td>${payBadge(p.status)}</td><td class="small">${esc(p.reference || '')}</td><td>${p.paid_at ? fmtDateTime(p.paid_at) : '—'}</td><td>${p.commission_amount != null ? money(p.commission_amount) + ` <span class="small text-muted">(${p.commission_percent}%)</span>` : '—'}</td><td>${p.net_amount != null ? money(p.net_amount) : '—'}</td></tr>`), 'No payments yet.');
+}
+async function load_featured() {
+  const [f, t] = await Promise.all([api('/api/admin/featured'), api('/api/admin/tutors')]);
+  grantTutor.innerHTML = '<option value="">Choose tutor…</option>' + t.tutors.map(x => `<option value="${x.id}">${esc(x.full_name)}</option>`).join('');
+  pkgList.innerHTML = f.packages.map(p => `<div class="input-group mb-2" data-id="${p.id}"><input class="form-control pk-days" type="number" value="${p.days}"><span class="input-group-text">days ₹</span><input class="form-control pk-price" type="number" value="${p.price}">
+    <span class="input-group-text"><input class="form-check-input pk-act" type="checkbox" ${p.is_active ? 'checked' : ''}>&nbsp;active</span><button class="btn btn-outline-brand" onclick="savePkg(this)">Save</button></div>`).join('');
+  featuredT.innerHTML = tbl(['ID', 'Tutor', 'Days', 'Amount', 'Method', 'Starts', 'Ends', 'Status', ''], f.listings.map(l => `<tr><td>${l.id}</td><td>${esc(l.tutor_name)}</td><td>${l.days}</td><td>${money(l.amount)}</td><td>${methodName(l.payment_method)}</td><td>${fmtDateTime(l.start_at)}</td><td>${fmtDateTime(l.end_at)}</td>
+    <td>${l.status === 'cancelled' ? badge('cancelled') : l.is_live ? badge('active') : l.expired ? '<span class="st st-unpaid">Expired</span>' : badge('pending')}</td><td>${l.status === 'active' && l.is_live ? toggleBtn('btn-outline-danger', 'End', `post('/api/admin/featured/${l.id}/cancel')`) : ''}</td></tr>`), 'No featured listings.');
+}
+function savePkg(btn) { const r = btn.closest('[data-id]'); post('/api/admin/packages', { id: r.dataset.id, days: r.querySelector('.pk-days').value, price: r.querySelector('.pk-price').value, is_active: r.querySelector('.pk-act').checked }); }
+pkgForm.addEventListener('submit', e => { e.preventDefault(); post('/api/admin/packages', { days: pkgForm.days.value, price: pkgForm.price.value }); pkgForm.reset(); });
+grantForm.addEventListener('submit', e => { e.preventDefault(); post('/api/admin/featured/grant', { tutor_id: grantForm.tutor_id.value, days: grantForm.days.value }); grantForm.reset(); });
+async function load_settings() { commPct.value = (await api('/api/admin/settings')).commission_percent; }
+commForm.addEventListener('submit', e => { e.preventDefault(); post('/api/admin/settings', { commission_percent: commPct.value }); });
+async function load_activity() {
+  const { activity } = await api('/api/admin/activity');
+  activityT.innerHTML = tbl(['Time', 'User', 'Role', 'Action', 'Details'], activity.map(a => `<tr><td class="text-nowrap">${fmtDateTime(a.created_at)}</td><td>${esc(a.full_name || 'System')}</td><td>${esc(a.role || '')}</td><td><span class="chip">${esc(a.action)}</span></td><td class="small text-muted">${esc(a.details || '')}</td></tr>`));
+}
+</script>
+{% endblock %}

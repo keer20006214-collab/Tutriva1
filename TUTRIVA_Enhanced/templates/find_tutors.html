@@ -1,0 +1,605 @@
+{% extends 'base.html' %}
+
+{% block title %}Find Tutors – TUTRIVA{% endblock %}
+
+{% block head %}
+<link rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+
+<style>
+    /* FILTER SECTION */
+    .filter-container {
+        background: #ffffff;
+        padding: 24px;
+        border-radius: 16px;
+        border: 1px solid #e5e7eb;
+        margin-bottom: 25px;
+    }
+
+    .filter-field {
+        margin-bottom: 18px;
+    }
+
+    .filter-field label {
+        font-weight: 600;
+        margin-bottom: 7px;
+    }
+
+    .filter-field .form-control,
+    .filter-field .form-select {
+        min-height: 45px;
+        border-radius: 9px;
+    }
+
+    .filter-buttons {
+        display: flex;
+        gap: 12px;
+        margin-top: 10px;
+    }
+
+    .filter-buttons button {
+        min-width: 120px;
+    }
+
+    /* MAP */
+    #map {
+        height: 350px;
+        width: 100%;
+        border-radius: 14px;
+        margin-bottom: 25px;
+    }
+
+    /* TUTOR PROFILES */
+    #results .tutor-row {
+        width: 100%;
+        margin-bottom: 18px;
+    }
+
+    @media (max-width: 576px) {
+        .filter-container {
+            padding: 16px;
+        }
+
+        .filter-buttons {
+            flex-direction: column;
+        }
+
+        .filter-buttons button {
+            width: 100%;
+        }
+    }
+</style>
+{% endblock %}
+
+
+{% block content %}
+
+<div class="container-fluid px-lg-4 py-4"
+     style="max-width:1500px">
+
+    <!-- PAGE HEADER -->
+    <div class="d-flex justify-content-between
+                align-items-center flex-wrap gap-3 mb-4">
+
+        <div>
+            <h2 class="mb-0">Find a Tutor</h2>
+
+            <p class="text-muted mb-0" id="resultCount">
+                Loading tutors...
+            </p>
+        </div>
+
+        <select id="sort" class="form-select w-auto">
+            <option value="">Recommended</option>
+            <option value="fee_low">Fee: Low to High</option>
+            <option value="fee_high">Fee: High to Low</option>
+            <option value="experience">Most Experienced</option>
+        </select>
+
+    </div>
+
+
+    <!-- VERTICAL FILTER FORM -->
+    <div class="filter-container">
+
+        <form id="filters">
+
+            <!-- SUBJECT -->
+            <div class="filter-field">
+                <label for="subject">Subject</label>
+
+                <input type="text"
+                       class="form-control"
+                       id="subject"
+                       name="subject"
+                       list="subjectList"
+                       placeholder="Enter subject">
+
+                <datalist id="subjectList"></datalist>
+            </div>
+
+
+            <!-- MODE -->
+            <div class="filter-field">
+                <label for="mode">Mode</label>
+
+                <select class="form-select" id="mode"
+                        name="mode">
+
+                    <option value="">Online or Offline</option>
+                    <option value="online">Online</option>
+                    <option value="offline">Offline</option>
+
+                </select>
+            </div>
+
+
+            <!-- LEARNING STYLE -->
+            <div class="filter-field">
+                <label for="session_type">Learning Style</label>
+
+                <select class="form-select"
+                        id="session_type"
+                        name="session_type">
+
+                    <option value="">Any</option>
+                    <option value="individual">One-on-One</option>
+                    <option value="group">Small Group</option>
+
+                </select>
+            </div>
+
+
+            <!-- AREA / CITY -->
+            <div class="filter-field">
+                <label for="area">
+                    Area / City (Optional)
+                </label>
+
+                <div class="input-group">
+
+                    <input type="text"
+                           class="form-control"
+                           id="area"
+                           name="area"
+                           placeholder="Enter your area or city">
+
+                    <button type="button"
+                            class="btn btn-outline-brand"
+                            id="nearMe">
+
+                        <i class="bi bi-crosshair"></i>
+                        Near Me
+
+                    </button>
+
+                </div>
+            </div>
+
+
+            <!-- DISTANCE -->
+            <div class="filter-field">
+                <label for="radius">Within (km)</label>
+
+                <select class="form-select" id="radius">
+
+                    <option value="2">2 km</option>
+                    <option value="5">5 km</option>
+                    <option value="10" selected>10 km</option>
+                    <option value="25">25 km</option>
+
+                </select>
+            </div>
+
+
+            <!-- SEARCH AND RESET -->
+            <div class="filter-buttons">
+
+                <button type="submit"
+                        class="btn btn-brand">
+
+                    <i class="bi bi-search"></i>
+                    Search Tutors
+
+                </button>
+
+                <button type="button"
+                        class="btn btn-light"
+                        id="reset">
+
+                    Reset
+
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+
+    <!-- MAP SECTION -->
+    <section class="mb-4">
+
+        <h4 class="mb-3">Tutor Locations</h4>
+
+        <div id="map"></div>
+
+        <p class="small text-muted">
+            <i class="bi bi-shield-check"></i>
+            Map displays public teaching locations only.
+            Tutor home addresses are never displayed.
+        </p>
+
+    </section>
+
+
+    <!-- TUTOR PROFILES -->
+    <section>
+
+        <h4 class="mb-3">Available Tutors</h4>
+
+        <div id="results">
+
+            <div class="text-center">
+                Loading tutor profiles...
+            </div>
+
+        </div>
+
+    </section>
+
+</div>
+
+{% endblock %}
+
+
+{% block scripts %}
+
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+
+// FORM ELEMENTS
+const filterForm = document.getElementById('filters');
+
+
+// INITIALIZE MAP
+const map = L.map('map').setView(
+    [12.9716, 77.5946],
+    11
+);
+
+L.tileLayer(
+    'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    {
+        maxZoom: 19,
+        attribution: '© OpenStreetMap contributors'
+    }
+).addTo(map);
+
+
+// MAP VARIABLES
+let layer = L.layerGroup().addTo(map);
+let nearby = null;
+
+
+// LOAD URL PARAMETERS
+new URLSearchParams(location.search).forEach((value, key) => {
+
+    if (filterForm.elements[key]) {
+        filterForm.elements[key].value = value;
+    }
+
+});
+
+
+// CREATE SEARCH PARAMETERS
+function getSearchParams() {
+
+    const params = new URLSearchParams();
+
+    new FormData(filterForm).forEach((value, key) => {
+
+        if (value) {
+            params.set(key, value);
+        }
+
+    });
+
+    const sortValue = document.getElementById('sort').value;
+
+    if (sortValue) {
+        params.set('sort', sortValue);
+    }
+
+    if (nearby) {
+
+        params.set('lat', nearby.lat);
+        params.set('lng', nearby.lng);
+
+        params.set(
+            'radius_km',
+            document.getElementById('radius').value
+        );
+
+    }
+
+    return params;
+}
+
+
+// SEARCH TUTORS
+async function searchTutors() {
+
+    const results = document.getElementById('results');
+    const resultCount = document.getElementById('resultCount');
+
+    results.innerHTML = `
+        <div class="text-center p-3">
+            Searching for tutors...
+        </div>
+    `;
+
+    try {
+
+        const response = await api(
+            '/api/tutors?' + getSearchParams()
+        );
+
+        const tutors = response.tutors;
+
+        resultCount.textContent =
+            `${tutors.length} tutors found`;
+
+
+        // DISPLAY TUTOR PROFILES VERTICALLY
+        if (tutors.length > 0) {
+
+            results.innerHTML = tutors.map(tutor => `
+
+                <div class="tutor-row">
+
+                    ${tutorCard(tutor)}
+
+                </div>
+
+            `).join('');
+
+        } else {
+
+            results.innerHTML = `
+                <div class="empty text-center p-4">
+                    No tutors found.
+                    Try changing your search filters.
+                </div>
+            `;
+
+        }
+
+        drawTutorMap(tutors);
+
+    } catch (error) {
+
+        results.innerHTML = `
+            <div class="empty">
+                ${esc(error.message)}
+            </div>
+        `;
+
+    }
+
+}
+
+
+// DISPLAY TUTOR LOCATIONS ON MAP
+function drawTutorMap(tutors) {
+
+    layer.clearLayers();
+
+    const points = [];
+
+    tutors.forEach(tutor => {
+
+        tutor.locations.forEach(location => {
+
+            const coordinates = [
+                Number(location.latitude),
+                Number(location.longitude)
+            ];
+
+            points.push(coordinates);
+
+            L.marker(coordinates)
+                .addTo(layer)
+                .bindPopup(`
+
+                    <strong>${esc(tutor.full_name)}</strong>
+
+                    <br>
+
+                    ${esc(
+                        tutor.subjects
+                            .map(s => s.subject_name)
+                            .filter((v, i, a) => a.indexOf(v) === i)
+                            .join(', ')
+                    )}
+
+                    <br>
+
+                    ${esc(location.area)}
+
+                    <br>
+
+                    <a href="/tutors/${tutor.id}">
+                        View Profile
+                    </a>
+
+                `);
+
+        });
+
+    });
+
+
+    // USER LOCATION AND SEARCH RADIUS
+    if (nearby) {
+
+        L.circle(
+            [nearby.lat, nearby.lng],
+            {
+                radius:
+                    Number(document.getElementById('radius').value) * 1000,
+                color: '#4338ca',
+                fillOpacity: 0.06
+            }
+        ).addTo(layer);
+
+
+        L.circleMarker(
+            [nearby.lat, nearby.lng],
+            {
+                radius: 8,
+                color: '#0d9488',
+                fillOpacity: 1
+            }
+        )
+        .addTo(layer)
+        .bindPopup('Your Location');
+
+        points.push([nearby.lat, nearby.lng]);
+
+    }
+
+
+    // FIT MAP TO LOCATIONS
+    if (points.length > 0) {
+
+        map.fitBounds(points, {
+            padding: [40, 40],
+            maxZoom: 14
+        });
+
+    }
+
+}
+
+
+// SEARCH FORM SUBMISSION
+filterForm.addEventListener('submit', function(event) {
+
+    event.preventDefault();
+
+    searchTutors();
+
+});
+
+
+// SORT TUTORS
+document.getElementById('sort').addEventListener(
+    'change',
+    searchTutors
+);
+
+
+// RESET FILTERS
+document.getElementById('reset').addEventListener(
+    'click',
+    function() {
+
+        filterForm.reset();
+
+        nearby = null;
+
+        searchTutors();
+
+    }
+);
+
+
+// NEAR ME FUNCTION
+document.getElementById('nearMe').addEventListener(
+    'click',
+    function() {
+
+        if (!navigator.geolocation) {
+
+            return toast(
+                'Location is not supported by your browser.',
+                'error'
+            );
+
+        }
+
+        const button = this;
+
+        button.disabled = true;
+
+        navigator.geolocation.getCurrentPosition(
+
+            function(position) {
+
+                nearby = {
+                    lat: position.coords.latitude,
+                    lng: position.coords.longitude
+                };
+
+                button.disabled = false;
+
+                filterForm.elements.area.value = '';
+
+                searchTutors();
+
+            },
+
+            function() {
+
+                button.disabled = false;
+
+                toast(
+                    'Unable to access location. Enter your area manually.',
+                    'error'
+                );
+
+            }
+
+        );
+
+    }
+);
+
+
+// UPDATE DISTANCE
+document.getElementById('radius').addEventListener(
+    'change',
+    function() {
+
+        if (nearby) {
+            searchTutors();
+        }
+
+    }
+);
+
+
+// LOAD SUBJECT OPTIONS
+api('/api/meta')
+    .then(data => {
+
+        document.getElementById('subjectList').innerHTML =
+            data.subjects
+                .map(subject =>
+                    `<option value="${esc(subject)}">`
+                )
+                .join('');
+
+    })
+    .catch(error => console.error(error));
+
+
+// INITIAL SEARCH
+searchTutors();
+
+</script>
+
+{% endblock %}

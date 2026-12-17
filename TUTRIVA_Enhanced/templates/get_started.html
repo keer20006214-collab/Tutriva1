@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="auth-wrap"><div class="container" style="max-width:760px">
+  <div class="text-center mb-4"><h2>Welcome to TUTRIVA</h2><p class="text-muted">How would you like to continue?</p></div>
+  <div class="row g-3">
+    <div class="col-md-6"><a class="role-card" href="/student/login"><div class="ico ico-brand"><i class="bi bi-person-workspace"></i></div><h5>Continue as Student</h5><p class="small text-muted mb-0">Find and book tutors. OTP login.</p></a></div>
+    <div class="col-md-6"><a class="role-card" href="/tutor/login"><div class="ico ico-accent"><i class="bi bi-easel2"></i></div><h5>Continue as Tutor</h5><p class="small text-muted mb-0">Teach, manage bookings and earnings.</p></a></div>
+  </div>
+</div></div>
+{% endblock %}

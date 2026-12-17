@@ -1,0 +1,103 @@
+<!-- Tutor profile form. Used for registration AND for editing the profile in the tutor dashboard.
+     Behaviour lives in static/js/tutor_form.js -->
+<form id="tutorForm" novalidate>
+  {% if register %}
+  <div class="section-box">
+    <h5><span class="n">1</span> Personal details</h5>
+    <div class="row g-3">
+      <div class="col-md-6"><label class="form-label">Full name *</label><input class="form-control" name="full_name" required maxlength="120"></div>
+      <div class="col-md-6"><label class="form-label">Profile photo</label><input class="form-control" type="file" name="photo" accept="image/png,image/jpeg,image/webp"></div>
+      <div class="col-md-6"><label class="form-label">Email address *</label><input class="form-control" type="email" name="email" required></div>
+      <div class="col-md-6"><label class="form-label">Mobile number *</label><input class="form-control" type="tel" name="mobile" required placeholder="10-digit number"></div>
+      <div class="col-md-6"><label class="form-label">Password *</label><input class="form-control" type="password" name="password" minlength="8" required autocomplete="new-password"><div class="pw-hint">At least 8 characters.</div></div>
+      <div class="col-md-6"><label class="form-label">Confirm password *</label><input class="form-control" type="password" name="confirm_password" required autocomplete="new-password"></div>
+      <div class="col-md-6"><label class="form-label">City *</label><input class="form-control" name="city" required maxlength="80"></div>
+      <div class="col-md-6"><label class="form-label">Locality / area</label><input class="form-control" name="locality" maxlength="120" placeholder="e.g. Indiranagar"></div>
+    </div>
+  </div>
+  {% else %}
+  <div class="section-box">
+    <h5><span class="n">1</span> Personal details</h5>
+    <div class="row g-3">
+      <div class="col-md-6"><label class="form-label">Full name *</label><input class="form-control" name="full_name" required maxlength="120"></div>
+      <div class="col-md-6"><label class="form-label">Profile photo <span class="text-muted fw-normal">(leave empty to keep current)</span></label><input class="form-control" type="file" name="photo" accept="image/png,image/jpeg,image/webp"></div>
+      <div class="col-md-6"><label class="form-label">Email</label><input class="form-control" name="email_ro" disabled></div>
+      <div class="col-md-6"><label class="form-label">Mobile</label><input class="form-control" name="mobile_ro" disabled></div>
+      <div class="col-md-6"><label class="form-label">City *</label><input class="form-control" name="city" required maxlength="80"></div>
+      <div class="col-md-6"><label class="form-label">Locality / area</label><input class="form-control" name="locality" maxlength="120"></div>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="section-box">
+    <h5><span class="n">2</span> Educational qualifications</h5>
+    <div class="row g-3">
+      <div class="col-md-6"><label class="form-label">Highest qualification *</label><input class="form-control" name="highest_qualification" list="qualList" required placeholder="e.g. M.Sc."><datalist id="qualList"><option>12th Pass</option><option>B.A.</option><option>B.Sc.</option><option>B.Com.</option><option>B.Tech.</option><option>B.Ed.</option><option>M.A.</option><option>M.Sc.</option><option>M.Com.</option><option>M.Tech.</option><option>MBA</option><option>Ph.D.</option></datalist></div>
+      <div class="col-md-6"><label class="form-label">College / university *</label><input class="form-control" name="college" required maxlength="150"></div>
+      <div class="col-md-6"><label class="form-label">Degree / specialization</label><input class="form-control" name="specialization" maxlength="150" placeholder="e.g. Physics"></div>
+      <div class="col-md-6"><label class="form-label">Additional certifications</label><input class="form-control" name="certifications" maxlength="500" placeholder="e.g. CTET, CELTA"></div>
+    </div>
+  </div>
+
+  <div class="section-box">
+    <h5><span class="n">3</span> Teaching experience</h5>
+    <div class="row g-3">
+      <div class="col-md-4"><label class="form-label">Total years of teaching *</label><input class="form-control" type="number" name="total_experience_years" min="0" max="60" step="0.5" required></div>
+      <div class="col-md-8"><label class="form-label">Previous teaching experience</label><input class="form-control" name="previous_experience" maxlength="800" placeholder="Schools, coaching centres, online platforms…"></div>
+      <div class="col-12"><label class="form-label">Short introduction</label><textarea class="form-control" name="intro" rows="2" maxlength="800" placeholder="Tell students about yourself"></textarea></div>
+      <div class="col-12"><label class="form-label">Teaching approach / methodology</label><textarea class="form-control" name="teaching_approach" rows="2" maxlength="800"></textarea></div>
+    </div>
+  </div>
+
+  <div class="section-box">
+    <h5><span class="n">4</span> Subjects you teach</h5>
+    <div id="subjectRows" class="d-grid gap-3 mb-3"></div>
+    <button type="button" class="btn btn-outline-brand btn-sm" id="addSubject"><i class="bi bi-plus-lg"></i> Add another subject</button>
+  </div>
+
+  <div class="section-box">
+    <h5><span class="n">5</span> Teaching preference</h5>
+    <div class="row g-3" id="modeChoices">
+      <div class="col-md-4"><input type="radio" class="btn-check" name="teaching_mode" id="mOn" value="online"><label class="choice-card d-block" for="mOn"><i class="bi bi-laptop fs-3 text-primary"></i><div class="fw-bold">Online only</div><div class="small text-muted">Video classes</div></label></div>
+      <div class="col-md-4"><input type="radio" class="btn-check" name="teaching_mode" id="mOff" value="offline"><label class="choice-card d-block" for="mOff"><i class="bi bi-geo-alt fs-3 text-success"></i><div class="fw-bold">Offline only</div><div class="small text-muted">In-person at public places</div></label></div>
+      <div class="col-md-4"><input type="radio" class="btn-check" name="teaching_mode" id="mBoth" value="both" checked><label class="choice-card d-block" for="mBoth"><i class="bi bi-arrows-angle-expand fs-3 text-warning"></i><div class="fw-bold">Both</div><div class="small text-muted">Online and offline</div></label></div>
+    </div>
+  </div>
+
+  <div class="section-box" id="locationBox">
+    <h5><span class="n">6</span> Offline teaching locations</h5>
+    <div class="alert alert-info small"><i class="bi bi-shield-check"></i> <strong>Your privacy:</strong> choose a <u>public</u> place (library, community hall, café). Never pin your home. Only the area name and this point are shown to students.</div>
+    <div class="input-group mb-2"><input class="form-control" id="placeSearch" placeholder="Search a place or area, e.g. Indiranagar, Bengaluru"><button class="btn btn-outline-brand" type="button" id="placeSearchBtn"><i class="bi bi-search"></i> Search map</button></div>
+    <div id="regMap" class="mb-2"></div>
+    <div class="small text-muted mb-3"><i class="bi bi-hand-index"></i> Click the map to add a teaching location. Each location can be edited below.</div>
+    <div id="locationRows" class="d-grid gap-3"></div>
+  </div>
+
+  <div class="section-box">
+    <h5><span class="n">7</span> Fees &amp; availability</h5>
+    <div class="row g-3 mb-3">
+      <div class="col-md-4"><label class="form-label">Individual session fee (₹) *</label><input class="form-control" type="number" name="individual_fee" min="1" step="1" required></div>
+      <div class="col-md-4"><label class="form-label">Session duration (minutes) *</label><select class="form-select" name="session_duration_minutes"><option>30</option><option>45</option><option selected>60</option><option>90</option><option>120</option></select></div>
+      <div class="col-md-4 d-flex align-items-end"><div class="form-check form-switch fs-6"><input class="form-check-input" type="checkbox" id="groupOn" name="group_enabled" value="1"><label class="form-check-label fw-semibold" for="groupOn">Offer small-group classes</label></div></div>
+    </div>
+    <div class="row g-3 mb-3 d-none" id="groupFields">
+      <div class="col-md-4"><label class="form-label">Group fee per student (₹)</label><input class="form-control" type="number" name="group_fee" min="1" step="1"></div>
+      <div class="col-md-4"><label class="form-label">Maximum group capacity</label><input class="form-control" type="number" name="max_group_capacity" min="2" max="10" value="4"></div>
+      <div class="col-md-4 small text-muted align-self-end">Students choose group classes themselves. You approve each request.</div>
+    </div>
+    <hr>
+    <div class="mb-2 fw-semibold">Available days &amp; time slots</div>
+    <div class="row g-2 align-items-end mb-2">
+      <div class="col-lg-6"><div class="mini-label mb-1">Days</div>
+        <div id="dayPick" class="d-flex flex-wrap gap-1"></div></div>
+      <div class="col-6 col-lg-3"><div class="mini-label mb-1">Start time</div><input type="time" class="form-control" id="slotStart" value="18:00"></div>
+      <div class="col-6 col-lg-3"><button type="button" class="btn btn-brand w-100" id="addSlots"><i class="bi bi-plus-lg"></i> Add slots</button></div>
+    </div>
+    <div class="small text-muted mb-2">Each slot lasts as long as your session duration. Add several start times for more slots.</div>
+    <div id="slotList" class="d-flex flex-wrap gap-2"></div>
+  </div>
+
+  <div class="d-flex gap-2 justify-content-end mb-4">
+    <button class="btn btn-brand btn-lg" type="submit" id="tutorSubmit">{% if register %}Create my tutor account{% else %}Save profile{% endif %}</button>
+  </div>
+</form>

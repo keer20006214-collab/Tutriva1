@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block title %}Tutor Login – TUTRIVA{% endblock %}
+{% block content %}
+<div class="auth-wrap"><div class="auth-card">
+  <div class="text-center mb-4"><div class="role-card border-0 p-0" style="pointer-events:none"><div class="ico ico-accent"><i class="bi bi-easel2"></i></div></div>
+    <h3>Tutor login</h3><p class="text-muted small mb-0">Welcome back! Manage your classes and earnings.</p></div>
+  <form id="f">
+    <div class="mb-3"><label class="form-label">Email or mobile</label><input class="form-control" id="identifier" required autocomplete="username"></div>
+    <div class="mb-3"><label class="form-label">Password</label><input class="form-control" id="password" type="password" required autocomplete="current-password"></div>
+    <button class="btn btn-accent w-100" type="submit">Log in</button>
+  </form>
+  <p class="text-center small mt-3 mb-0">New tutor? <a href="/tutor/register">Create your teaching profile</a><br><a href="/student/login">I'm a student</a></p>
+</div></div>
+{% endblock %}
+{% block scripts %}
+<script>
+f.addEventListener('submit', e => { e.preventDefault(); act(e.submitter, async () => {
+  const r = await api('/api/tutor/login', { method: 'POST', body: { identifier: identifier.value, password: password.value } });
+  location.href = r.redirect; }); });
+</script>
+{% endblock %}

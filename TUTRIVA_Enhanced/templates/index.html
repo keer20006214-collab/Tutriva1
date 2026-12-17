@@ -1,0 +1,141 @@
+
+{% extends 'base.html' %}
+{% block content %}
+
+<!-- HERO -->
+<section class="hero">
+  <div class="container">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-7">
+        <span class="tag mb-3"><i class="bi bi-stars"></i> FIND. CONNECT. LEARN.</span>
+        <h1 class="mt-3 mb-3">The right tutor for every student, just a few clicks away.</h1>
+        <p class="lead mb-4">TUTRIVA connects students with qualified tutors near them or online. Book one-on-one or small-group classes, pay securely in demo mode and keep a full record of your learning journey.</p>
+        <div class="d-flex flex-wrap gap-2 mb-5">
+          <button class="btn btn-warning btn-lg text-dark" data-bs-toggle="modal" data-bs-target="#roleModal">Get Started <i class="bi bi-arrow-right"></i></button>
+          <a class="btn btn-outline-light btn-lg" href="/find-tutors"><i class="bi bi-search"></i> Browse tutors</a>
+        </div>
+        <div class="row g-4" style="max-width:26rem">
+          <div class="col-4 stat-pill"><b id="stTutors">–</b><span>Tutors</span></div>
+          <div class="col-4 stat-pill"><b id="stStudents">–</b><span>Students</span></div>
+          <div class="col-4 stat-pill"><b id="stClasses">–</b><span>Classes taught</span></div>
+        </div>
+      </div>
+      <div class="col-lg-5 d-none d-lg-block">
+        <div class="hero-visual">
+          <div class="float-card" style="top:10px;left:10px"><span class="ico ico-brand"><i class="bi bi-person-check"></i></span><div><strong>Verified tutors</strong>Qualifications reviewed</div></div>
+          <div class="float-card" style="top:110px;right:0"><span class="ico ico-accent"><i class="bi bi-geo-alt"></i></span><div><strong>Near you</strong>Discover tutors on the map</div></div>
+          <div class="float-card" style="top:215px;left:30px"><span class="ico ico-warm"><i class="bi bi-people"></i></span><div><strong>Small groups</strong>Learn together, pay less</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="section" id="how">
+  <div class="container">
+    <div class="text-center mb-5">
+      <h2 class="section-title">How TUTRIVA works</h2>
+      <p class="section-sub">From search to your first class in four simple steps.</p>
+    </div>
+    <div class="row g-4">
+      <div class="col-md-6 col-lg-3"><div class="card-soft step-card"><div class="step-no"><i class="bi bi-search"></i></div><h5>1. Search</h5><p class="text-muted small mb-0">Filter by subject, fees, experience, mode and location.</p></div></div>
+      <div class="col-md-6 col-lg-3"><div class="card-soft step-card"><div class="step-no"><i class="bi bi-person-lines-fill"></i></div><h5>2. Connect</h5><p class="text-muted small mb-0">View profiles, qualifications and reviews, then pick a time slot.</p></div></div>
+      <div class="col-md-6 col-lg-3"><div class="card-soft step-card"><div class="step-no"><i class="bi bi-calendar-check"></i></div><h5>3. Book</h5><p class="text-muted small mb-0">Choose one-on-one or small-group. The tutor accepts your request.</p></div></div>
+      <div class="col-md-6 col-lg-3"><div class="card-soft step-card"><div class="step-no"><i class="bi bi-mortarboard"></i></div><h5>4. Learn</h5><p class="text-muted small mb-0">Attend, review your tutor and book again whenever you like.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- LEARNING OPTIONS -->
+<section class="section pt-0" id="learn">
+  <div class="container">
+    <div class="text-center mb-5">
+      <h2 class="section-title">Learn your way</h2>
+      <p class="section-sub">Choose where and with whom you want to learn.</p>
+    </div>
+    <div class="row g-4">
+      <div class="col-md-6 col-lg-3"><div class="opt-card"><div class="ico ico-brand"><i class="bi bi-laptop"></i></div><h5>Online</h5><p class="text-muted small mb-0">Learn from home with live video sessions. Great for rare subjects and busy schedules.</p></div></div>
+      <div class="col-md-6 col-lg-3"><div class="opt-card"><div class="ico ico-accent"><i class="bi bi-geo-alt"></i></div><h5>Offline</h5><p class="text-muted small mb-0">Meet at a public teaching area near you, shown on the map. Home addresses are never shared.</p></div></div>
+      <div class="col-md-6 col-lg-3"><div class="opt-card"><div class="ico ico-warm"><i class="bi bi-person"></i></div><h5>One-on-One</h5><p class="text-muted small mb-0">Full attention from your tutor. Your slot is reserved just for you.</p></div></div>
+      <div class="col-md-6 col-lg-3"><div class="opt-card"><div class="ico ico-brand"><i class="bi bi-people"></i></div><h5>Small group</h5><p class="text-muted small mb-0">Learn with a few classmates at a lower fee. You always choose it yourself.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURED -->
+<section class="section pt-0" id="featured">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-end mb-4 flex-wrap gap-2">
+      <div>
+        <h2 class="section-title mb-1">Featured tutors</h2>
+        <p class="text-muted mb-0">Hand-picked tutors you can book today.</p>
+      </div>
+      <a class="btn btn-outline-brand" href="/find-tutors">See all tutors <i class="bi bi-arrow-right"></i></a>
+    </div>
+    <div class="row g-4" id="featuredList">
+      <div class="col-12 empty">Loading tutors…</div>
+    </div>
+  </div>
+</section>
+
+<!-- BENEFITS -->
+<section class="section pt-0" id="benefits">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-6">
+        <div class="card-soft p-4 h-100">
+          <h4 class="mb-3"><i class="bi bi-person-workspace text-primary"></i> For students</h4>
+          <ul class="list-unstyled benefit mb-0">
+            <li><i class="bi bi-check-circle-fill"></i> Compare tutors by qualification, experience, fees and reviews</li>
+            <li><i class="bi bi-check-circle-fill"></i> Find offline tutors near you on a map</li>
+            <li><i class="bi bi-check-circle-fill"></i> Flexible one-on-one or small-group classes</li>
+            <li><i class="bi bi-check-circle-fill"></i> Complete booking history, spending and one-click Book Again</li>
+          </ul>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="card-soft p-4 h-100">
+          <h4 class="mb-3"><i class="bi bi-easel2 text-success"></i> For tutors</h4>
+          <ul class="list-unstyled benefit mb-0">
+            <li><i class="bi bi-check-circle-fill"></i> A professional profile that reaches students in your city and online</li>
+            <li><i class="bi bi-check-circle-fill"></i> You set your fees, hours and group size</li>
+            <li><i class="bi bi-check-circle-fill"></i> Full teaching history and transparent earnings after commission</li>
+            <li><i class="bi bi-check-circle-fill"></i> Optional featured listing to get noticed first</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="band mt-5 text-center">
+      <h2 class="mb-2">Ready to start?</h2>
+      <p class="mb-4" style="color:#c7c9e6">Join as a student to book classes, or as a tutor to start teaching.</p>
+      <a class="btn btn-warning btn-lg text-dark me-2" href="/student/register">I'm a student</a>
+      <a class="btn btn-outline-light btn-lg" href="/tutor/register">I'm a tutor</a>
+    </div>
+  </div>
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+(async () => {
+  try {
+    const m = await api('/api/meta');
+    stTutors.textContent = m.stats.tutors;
+    stStudents.textContent = m.stats.students;
+    stClasses.textContent = m.stats.classes;
+  } catch (e) {}
+
+  try {
+    const { tutors } = await api('/api/tutors/featured');
+    featuredList.innerHTML = tutors.length
+      ? tutors.map(t => `<div class="col-md-6 col-lg-4">${tutorCard(t)}</div>`).join('')
+      : '<div class="col-12 empty"><i class="bi bi-people"></i>No tutors yet. Be the first to register!</div>';
+  } catch (e) {
+    featuredList.innerHTML = `<div class="col-12 empty">${esc(e.message)}</div>`;
+  }
+})();
+</script>
+{% endblock %}

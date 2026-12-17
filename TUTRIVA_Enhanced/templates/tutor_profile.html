@@ -1,0 +1,188 @@
+{% extends 'base.html' %}
+{% block title %}Tutor Profile – TUTRIVA{% endblock %}
+{% block head %}<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">{% endblock %}
+{% block content %}
+<div class="container py-4" id="page"><div class="empty">Loading profile…</div></div>
+
+<!-- Booking choice modal: "How would you like to learn?" -->
+<div class="modal fade" id="learnModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-lg"><div class="modal-content" style="border-radius:20px">
+    <div class="modal-header border-0"><div><h4 class="mb-0">How would you like to learn?</h4><div class="text-muted small" id="learnSummary"></div></div><button class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body pt-0">
+      <div class="row g-3 mb-3">
+        <div class="col-md-6"><div class="choice-card" id="choiceInd" data-type="individual">
+          <div class="d-flex justify-content-between"><i class="bi bi-person fs-2 text-primary"></i><span class="fee-big" id="indFee"></span></div>
+          <h5>One-on-One Session</h5><div class="small text-muted">Your tutor's full attention. This slot is reserved for you alone.</div></div></div>
+        <div class="col-md-6"><div class="choice-card" id="choiceGrp" data-type="group">
+          <div class="d-flex justify-content-between"><i class="bi bi-people fs-2 text-success"></i><span class="fee-big" id="grpFee"></span></div>
+          <h5>Small-Group Session</h5><div class="small text-muted" id="grpInfo"></div></div></div>
+      </div>
+      <label class="form-label">Message to the tutor (optional)</label>
+      <textarea class="form-control" id="studentNote" rows="2" maxlength="400" placeholder="Topics you want to cover…"></textarea>
+      <div class="small text-muted mt-2"><i class="bi bi-info-circle"></i> You are never placed in a group automatically. Payment happens after the tutor accepts.</div>
+    </div>
+    <div class="modal-footer border-0"><button class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-brand" id="submitBooking" disabled>Send booking request</button></div>
+  </div></div>
+</div>
+
+<!-- Login needed -->
+<div class="modal fade" id="needLogin" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content" style="border-radius:20px">
+  <div class="modal-body text-center p-4"><i class="bi bi-person-lock fs-1 text-primary"></i><h4 class="mt-2">Log in as a student to book</h4>
+    <p class="text-muted" id="needLoginMsg">Registration takes under a minute and uses a simple OTP.</p>
+    <a class="btn btn-brand me-2" href="/student/login">Student login</a><a class="btn btn-outline-brand" href="/student/register">Register</a></div></div></div></div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const TUTOR_ID = {{ tutor_id }};
+let T = null, user = null, selSlot = null, selType = null;
+const learnModal = new bootstrap.Modal('#learnModal');
+
+(async () => {
+  try {
+    const [{ tutor }, me] = await Promise.all([api(`/api/tutors/${TUTOR_ID}`), api('/api/me')]);
+    T = tutor; user = me.user; render();
+  } catch (e) { page.innerHTML = `<div class="empty"><i class="bi bi-emoji-frown"></i>${esc(e.message)}<br><a href="/find-tutors">Back to search</a></div>`; }
+})();
+
+function render() {
+  document.title = `${T.full_name} – TUTRIVA`;
+  const subs = [...new Set(T.subjects.map(s => s.subject_name))];
+  const wk = DAYS_FULL.map((d, i) => { const s = T.availability.filter(a => a.day_of_week === i);
+    return s.length ? `<tr><td class="fw-semibold">${d}</td><td>${s.map(a => `<span class="chip teal">${timeRange(a.start_time, a.end_time)}</span>`).join('')}</td></tr>` : ''; }).join('');
+  const preSubject = new URLSearchParams(location.search).get('subject');
+  page.innerHTML = `
+  <nav class="small mb-3"><a href="/find-tutors">← Back to search</a></nav>
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <div class="card-soft p-4 mb-4 ${T.is_featured ? 'border-warning' : ''}">
+        <div class="d-flex gap-3 flex-wrap align-items-center">
+          ${avatar(T.photo, T.full_name, 96)}
+          <div class="flex-grow-1">
+            <h2 class="mb-1">${esc(T.full_name)} ${T.is_verified ? '<i class="bi bi-patch-check-fill verified fs-5" title="Verified"></i>' : ''}
+              ${T.is_featured ? '<span class="badge text-bg-warning ms-1">FEATURED</span>' : ''}</h2>
+            <div class="text-muted">${esc(T.highest_qualification)}${T.specialization ? ' in ' + esc(T.specialization) : ''} · ${esc(T.college)}</div>
+            <div class="mt-1">${stars(T.rating)} ${T.review_count ? `<span class="text-muted">(${T.review_count} reviews)</span>` : ''} <span class="text-muted ms-2">· ${T.classes_completed} classes taught</span></div>
+            <div class="mt-2">${subs.map(s => `<span class="chip">${esc(s)}</span>`).join('')}</div>
+          </div>
+        </div>
+        <hr>
+        <div class="row g-3 text-center">
+          <div class="col-6 col-md-3"><div class="mini-label">Experience</div><b>${T.total_experience_years} years</b></div>
+          <div class="col-6 col-md-3"><div class="mini-label">Teaches</div><b>${T.teaching_mode === 'both' ? 'Online & offline' : cap(T.teaching_mode)}</b></div>
+          <div class="col-6 col-md-3"><div class="mini-label">Session length</div><b>${T.session_duration_minutes} min</b></div>
+          <div class="col-6 col-md-3"><div class="mini-label">Location</div><b>${esc(T.locality ? T.locality + ', ' : '')}${esc(T.city)}</b></div>
+        </div>
+      </div>
+      ${T.intro ? `<div class="card-soft p-4 mb-4"><h5>About</h5><p class="mb-0">${esc(T.intro)}</p>
+        ${T.teaching_approach ? `<h6 class="mt-3">Teaching approach</h6><p class="mb-0">${esc(T.teaching_approach)}</p>` : ''}
+        ${T.previous_experience ? `<h6 class="mt-3">Previous experience</h6><p class="mb-0">${esc(T.previous_experience)}</p>` : ''}
+        ${T.certifications ? `<h6 class="mt-3">Certifications</h6><p class="mb-0">${esc(T.certifications)}</p>` : ''}</div>` : ''}
+      <div class="card-soft p-4 mb-4"><h5>Subjects &amp; proficiency</h5>
+        <div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th>Subject</th><th>Level</th><th>Experience</th><th>Expertise</th></tr></thead><tbody>
+        ${T.subjects.map(s => `<tr><td class="fw-semibold">${esc(s.subject_name)}</td><td>${esc(s.level)}</td><td>${s.experience_years} yrs</td><td class="text-muted">${esc(s.description || '—')}</td></tr>`).join('')}</tbody></table></div></div>
+      <div class="card-soft p-4 mb-4"><h5>Weekly availability</h5><table class="table table-sm mb-0"><tbody>${wk}</tbody></table></div>
+      ${T.locations.length ? `<div class="card-soft p-4 mb-4"><h5>Offline teaching areas</h5>
+        <div id="profileMap" class="mb-3"></div>
+        ${T.locations.map(l => `<div class="small mb-1"><i class="bi bi-geo-alt-fill text-success"></i> <strong>${esc(l.area)}</strong>${l.label ? ' – ' + esc(l.label) : ''}, ${esc(l.city)} · travels up to ${l.travel_radius_km} km</div>`).join('')}
+        <div class="small text-muted mt-2"><i class="bi bi-shield-check"></i> Only public teaching areas are shown, never a home address.</div></div>` : ''}
+      <div class="card-soft p-4"><h5>Reviews</h5>
+        ${T.reviews.length ? T.reviews.map(r => `<div class="border-bottom pb-2 mb-2"><span class="stars">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span>
+          <strong class="ms-2">${esc(r.student_name)}</strong> <span class="text-muted small">${fmtDate(r.created_at)}</span><div>${esc(r.comment || '')}</div></div>`).join('') : '<div class="text-muted">No reviews yet.</div>'}</div>
+    </div>
+
+    <div class="col-lg-4"><div class="card-soft p-4" style="position:sticky;top:90px">
+      <h5 class="mb-3">Book a class</h5>
+      <div class="d-flex justify-content-between mb-3"><div><div class="fee-big">${money(T.individual_fee)}</div><div class="small text-muted">one-on-one</div></div>
+        ${T.group_enabled ? `<div class="text-end"><div class="fee-big">${money(T.group_fee)}</div><div class="small text-muted">per student, group of ${T.max_group_capacity}</div></div>` : ''}</div>
+      <label class="form-label">1. Subject</label>
+      <select id="bkSubject" class="form-select mb-3">${subs.map(s => `<option ${preSubject && preSubject.toLowerCase() === s.toLowerCase() ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>
+      <label class="form-label">2. Online or offline</label>
+      <div class="btn-group w-100 mb-3" id="bkMode">
+        ${['online', 'offline'].filter(m => T.teaching_mode === 'both' || T.teaching_mode === m).map((m, i, a) => `<input type="radio" class="btn-check" name="bkmode" id="bk_${m}" value="${m}" ${i === 0 ? 'checked' : ''}><label class="btn btn-outline-brand" for="bk_${m}"><i class="bi ${m === 'online' ? 'bi-laptop' : 'bi-geo-alt'}"></i> ${cap(m)}</label>`).join('')}
+      </div>
+      <div id="bkAreaWrap" class="mb-3 d-none"><label class="form-label">Teaching area</label>
+        <select id="bkArea" class="form-select">${T.locations.map(l => `<option value="${esc(l.area)}">${esc(l.area)}${l.label ? ' – ' + esc(l.label) : ''}</option>`).join('')}</select></div>
+      <label class="form-label">3. Date</label>
+      <input type="date" id="bkDate" class="form-control mb-3">
+      <label class="form-label">4. Time slot</label>
+      <div id="slots" class="d-grid gap-2 mb-3"><div class="text-muted small">Pick a date to see available slots.</div></div>
+      <button class="btn btn-brand w-100" id="chooseStyle" disabled>Continue <i class="bi bi-arrow-right"></i></button>
+    </div></div>
+  </div>`;
+
+  // map of public teaching areas
+  if (T.locations.length) {
+    const m = L.map('profileMap').setView([+T.locations[0].latitude, +T.locations[0].longitude], 13);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap contributors' }).addTo(m);
+    const pts = T.locations.map(l => { const ll = [+l.latitude, +l.longitude];
+      L.marker(ll).addTo(m).bindPopup(`<strong>${esc(l.area)}</strong><br>${esc(l.label || '')}`);
+      L.circle(ll, { radius: l.travel_radius_km * 1000, color: '#0d9488', weight: 1, fillOpacity: .08 }).addTo(m); return ll; });
+    if (pts.length > 1) m.fitBounds(pts, { padding: [30, 30] });
+  }
+  const today = new Date(), iso = d => d.toISOString().slice(0, 10), max = new Date(); max.setDate(max.getDate() + 90);
+  const local = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000);
+  bkDate.min = iso(local(today)); bkDate.max = iso(local(max));
+  const modeVal = () => document.querySelector('[name=bkmode]:checked').value;
+  const toggleArea = () => bkAreaWrap.classList.toggle('d-none', modeVal() !== 'offline' || !T.locations.length);
+  document.querySelectorAll('[name=bkmode]').forEach(r => r.onchange = () => { toggleArea(); loadSlots(); });
+  bkSubject.onchange = loadSlots; bkDate.onchange = loadSlots; toggleArea();
+  chooseStyle.onclick = openChoice;
+  if (new URLSearchParams(location.search).get('subject')) bkDate.focus();
+}
+
+async function loadSlots() {
+  selSlot = null; chooseStyle.disabled = true;
+  if (!bkDate.value) return;
+  slots.innerHTML = '<div class="text-muted small">Loading…</div>';
+  const mode = document.querySelector('[name=bkmode]:checked').value;
+  try {
+    const r = await api(`/api/tutors/${TUTOR_ID}/slots?date=${bkDate.value}&subject=${encodeURIComponent(bkSubject.value)}&mode=${mode}`);
+    if (!r.slots.length) { slots.innerHTML = `<div class="text-muted small">The tutor is not available on ${DAYS_FULL[(new Date(bkDate.value + 'T00:00').getDay() + 6) % 7]}s. Try another date.</div>`; return; }
+    slots.innerHTML = r.slots.map((s, i) => {
+      const g = s.group;
+      const canInd = s.individual_available && !s.past, canGrp = g && g.available && !s.past;
+      const dis = s.past || s.already_booked_by_you || (!canInd && !canGrp);
+      let note = s.past ? 'Time passed' : s.already_booked_by_you ? 'You already booked this' : canInd ? 'Available' : canGrp ? `Group only · ${g.seats_left} seat${g.seats_left === 1 ? '' : 's'} left` : (g && g.reason) || 'Booked';
+      if (canInd && canGrp) note = g.participants ? `Open · group has ${g.participants}/${g.capacity}` : 'Open';
+      return `<button class="slot-btn" data-i="${i}" ${dis ? 'disabled' : ''}><i class="bi bi-clock"></i> ${timeRange(s.start_time, s.end_time)}<div class="small fw-normal text-muted">${note}</div></button>`; }).join('');
+    slots.querySelectorAll('.slot-btn:not(:disabled)').forEach(b => b.onclick = () => {
+      slots.querySelectorAll('.slot-btn').forEach(x => x.classList.remove('sel')); b.classList.add('sel');
+      selSlot = r.slots[+b.dataset.i]; chooseStyle.disabled = false; });
+  } catch (e) { slots.innerHTML = `<div class="text-danger small">${esc(e.message)}</div>`; }
+}
+
+function openChoice() {
+  if (!user || user.role !== 'student') {
+    needLoginMsg.textContent = user ? 'You are logged in as a ' + user.role + '. Only students can book classes.' : 'Registration takes under a minute and uses a simple OTP.';
+    return new bootstrap.Modal('#needLogin').show();
+  }
+  selType = null; submitBooking.disabled = true;
+  const g = selSlot.group, mode = document.querySelector('[name=bkmode]:checked').value;
+  learnSummary.textContent = `${bkSubject.value} · ${fmtDate(bkDate.value)} · ${timeRange(selSlot.start_time, selSlot.end_time)} · ${cap(mode)}`;
+  indFee.textContent = money(T.individual_fee);
+  const indOk = selSlot.individual_available;
+  choiceInd.classList.toggle('disabled', !indOk); choiceInd.classList.remove('sel'); choiceGrp.classList.remove('sel');
+  const grpOk = !!(T.group_enabled && g && g.available);
+  choiceGrp.classList.toggle('disabled', !grpOk);
+  grpFee.textContent = T.group_enabled ? money(g ? g.fee : T.group_fee) : '';
+  grpInfo.textContent = !T.group_enabled ? 'This tutor has not enabled group classes.' : !g ? '' : g.available
+    ? `${g.participants} joined · ${g.seats_left} of ${g.capacity} seats left. The tutor approves each request.` : g.reason;
+  if (!indOk) document.querySelector('#choiceInd .small').textContent = 'Not available for this slot.';
+  learnModal.show();
+}
+document.addEventListener('click', e => {
+  const c = e.target.closest('.choice-card'); if (!c || c.classList.contains('disabled') || !c.dataset.type) return;
+  document.querySelectorAll('.choice-card').forEach(x => x.classList.remove('sel')); c.classList.add('sel');
+  selType = c.dataset.type; submitBooking.disabled = false;
+});
+document.getElementById('submitBooking').addEventListener('click', e => act(e.target, async () => {
+  const mode = document.querySelector('[name=bkmode]:checked').value;
+  await api('/api/bookings', { method: 'POST', body: { tutor_id: TUTOR_ID, subject: bkSubject.value, mode, session_type: selType,
+    session_date: bkDate.value, start_time: selSlot.start_time, end_time: selSlot.end_time,
+    location_note: mode === 'offline' ? bkArea.value : null, student_note: studentNote.value } });
+  learnModal.hide(); toast('Booking request sent! Track it in your dashboard.');
+  setTimeout(() => location.href = '/student/dashboard#bookings', 1200);
+}));
+</script>
+{% endblock %}

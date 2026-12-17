@@ -1,0 +1,15 @@
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+# Secrets
+.env
+# Uploads created while running (keep the folder)
+static/uploads/*
+!static/uploads/.gitkeep
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
